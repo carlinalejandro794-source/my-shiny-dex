@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0714">
+<title>Charmander Shiny Counter</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0b0714;--card:#170f24;--line:#2c1d40;--fire:#ff7a1a;--fire2:#ff3d2e;--gold:#ffd166;--txt:#f5ecff;--dim:#a99bbd}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Roboto,sans-serif;overscroll-behavior:none;user-select:none}
+body{display:flex;flex-direction:column;min-height:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
+header h1{font-size:18px;margin:0;letter-spacing:.5px}
+header small{display:block;color:var(--dim);font-size:12px;font-weight:500;margin-top:2px}
+.iconbtn{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;width:42px;height:42px;font-size:20px}
+.stage{position:relative;text-align:center;padding:4px 0 0}
+.sprite{width:120px;height:140px;image-rendering:pixelated;animation:bob 1.6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,122,26,.55))}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.spark{position:absolute;color:var(--gold);font-size:16px;animation:tw 2s infinite;opacity:0}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.1)}}
+.count{font-size:min(26vw,120px);font-weight:900;line-height:1;margin:2px 0 0;background:linear-gradient(180deg,#fff2d6,var(--fire) 60%,var(--fire2));-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,90,30,.5));font-variant-numeric:tabular-nums}
+.count.pop{animation:pop .25s}
+@keyframes pop{40%{transform:scale(1.12)}}
+.lbl{color:var(--dim);font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.autoflash{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:var(--fire);color:#160800;font-weight:900;padding:6px 14px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+.autoflash.on{opacity:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center}
+.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--dim)}
+.bar{margin:0 14px;height:10px;background:var(--card);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--fire2),var(--fire),var(--gold));transition:width .3s}
+.barlbl{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding:4px 16px 0}
+.row{display:flex;gap:8px;padding:8px 14px}
+.btn{flex:1;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:12px 6px;font-size:14px;font-weight:700}
+.btn.on{background:#3a1a08;border-color:var(--fire);color:var(--gold)}
+.plus{flex:1;min-height:150px;margin:6px 14px 10px;border:none;border-radius:24px;font-size:56px;font-weight:900;color:#1a0800;background:radial-gradient(circle at 50% 30%,#ffb35c,var(--fire) 45%,var(--fire2));box-shadow:0 8px 30px rgba(255,80,20,.35),inset 0 -6px 0 rgba(0,0,0,.2)}
+.plus:active{transform:scale(.98)}
+.found{margin:0 14px 14px;padding:14px;border-radius:16px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:900;font-size:16px;letter-spacing:1px}
+.meter{height:6px;background:#000;border-radius:9px;margin:4px 14px 0;overflow:hidden;display:none}
+.meter i{display:block;height:100%;width:0;background:#4cd964}
+.status{font-size:12px;color:var(--dim);text-align:center;min-height:16px;padding:2px 14px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:20}
+.sheet.open{display:flex}
+.panel{background:#120b1d;border-top:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-height:88vh;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.panel h2{margin:4px 0 12px;font-size:18px}
+.panel h3{margin:18px 0 6px;font-size:14px;color:var(--gold)}
+.panel p{color:var(--dim);font-size:13px;margin:4px 0 8px;line-height:1.4}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+select,input[type=number],textarea{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:15px}
+input[type=range]{width:55%}
+textarea{width:100%;height:80px;user-select:text}
+.list{font-size:13px;color:var(--dim)}
+.list div{padding:6px 0;border-bottom:1px dashed var(--line)}
+.celebrate{position:fixed;inset:0;z-index:30;background:radial-gradient(circle,#3a1406,#0b0714 70%);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+.celebrate.open{display:flex}
+.celebrate img{width:200px;height:230px;image-rendering:pixelated;animation:bob 1.2s infinite}
+.celebrate h1{font-size:40px;margin:10px 0;color:var(--gold);text-shadow:0 0 20px var(--fire)}
+.conf{position:fixed;top:-20px;font-size:22px;animation:fall linear forwards;z-index:31;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+/* overlay mode */
+body.overlay{background:transparent}
+body.overlay.green{background:#00ff00}
+body.overlay .hide-ov{display:none!important}
+body.overlay .stage{padding-top:20px}
+.ovexit{display:none;position:fixed;right:10px;top:10px;opacity:.25}
+body.overlay .ovexit{display:block}
+</style>
+</head>
+<body>
+<header class="hide-ov">
+  <div><h1>✨ Shiny Charmander Hunt</h1><small id="sub">FireRed / LeafGreen · Soft Resets · 1/8192</small></div>
+  <button class="iconbtn" id="menuBtn" aria-label="Settings">⚙️</button>
+</header>
+<button class="iconbtn ovexit" id="ovExit">✕</button>
+
+<div class="stage">
+  <span class="spark" style="left:30%;top:10px">✦</span>
+  <span class="spark" style="left:66%;top:30px;animation-delay:.7s">✦</span>
+  <span class="spark" style="left:36%;top:95px;animation-delay:1.3s">✧</span>
+  <img class="sprite" src="charmander.gif" alt="Shiny Charmander">
+  <div class="count" id="count">0</div>
+  <div class="lbl" id="cntLbl">Resets</div>
+  <div class="autoflash" id="autoflash">+1 AUTO</div>
+</div>
+
+<div class="stats">
+  <div class="stat"><b id="chance">0%</b><span>chance by now</span></div>
+  <div class="stat"><b id="timer">0:00:00</b><span>hunt time</span></div>
+  <div class="stat"><b id="rate">0</b><span>resets / hr</span></div>
+</div>
+<div class="bar"><i id="barFill"></i></div>
+<div class="barlbl"><span id="barTxt">0% of odds</span><span id="phaseTxt">Phase 1</span></div>
+
+<div class="hide-ov">
+  <div class="row">
+    <button class="btn" id="autoBtn">🎙️ Auto +1: OFF</button>
+    <button class="btn" id="timerBtn">▶ Timer</button>
+    <button class="btn" id="minusBtn">−1</button>
+  </div>
+  <div class="meter" id="meter"><i id="meterFill"></i></div>
+  <div class="status" id="status"></div>
+</div>
+<button class="plus hide-ov" id="plusBtn">+1</button>
+<button class="found hide-ov" id="foundBtn">✨ SHINY FOUND! ✨</button>
+
+<div class="sheet" id="sheet"><div class="panel">
+  <h2>Settings</h2>
+  <h3>Hunt</h3>
+  <div class="field">Odds <select id="odds"><option value="8192">1/8192 (FRLG)</option><option value="4096">1/4096 (Gen 6+)</option><option value="1365">1/1365 (Shiny Charm)</option><option value="custom">Custom…</option></select></div>
+  <div class="field">Custom odds 1/ <input type="number" id="customOdds" min="1" value="8192" style="width:110px"></div>
+  <div class="field">Edit count <span><input type="number" id="editCount" min="0" style="width:110px"> <button class="btn" id="setCount" style="padding:8px 12px">Set</button></span></div>
+  <div class="row" style="padding:8px 0"><button class="btn" id="phaseBtn">New phase</button><button class="btn" id="resetBtn">Reset hunt</button></div>
+  <h3>Auto +1 (listens for the soft reset)</h3>
+  <p>Put the phone near your game's speaker. Tap <b>Teach it</b>, then soft reset once so it learns the Game Freak intro sound. After that it adds +1 every time it hears it.</p>
+  <div class="row" style="padding:8px 0"><button class="btn" id="teachBtn">🎓 Teach it</button><button class="btn" id="clearTeach">Forget sound</button></div>
+  <div class="field">Mode <select id="mode"><option value="learned">Learned sound</option><option value="loud">Any loud sound</option></select></div>
+  <div class="field">Sensitivity <input type="range" id="sens" min="1" max="10" value="5"></div>
+  <div class="field">Cooldown (sec) <input type="range" id="cool" min="3" max="30" value="8"><span id="coolTxt">8</span></div>
+  <h3>Extras</h3>
+  <div class="field">Vibrate on +1 <input type="checkbox" id="vib" checked></div>
+  <div class="field">Click sound on +1 <input type="checkbox" id="snd"></div>
+  <div class="field">Keep screen on <input type="checkbox" id="wake" checked></div>
+  <div class="field">Overlay background <select id="ovBg"><option value="transparent">Transparent</option><option value="green">Green screen</option></select></div>
+  <div class="row" style="padding:8px 0"><button class="btn" id="ovBtn">📺 Overlay mode</button></div>
+  <h3>Phases</h3><div class="list" id="phaseList">None yet</div>
+  <h3>Shinies found</h3><div class="list" id="foundList">None yet. Soon!</div>
+  <h3>Backup</h3>
+  <p>Your hunt saves by itself on every tap. Copy this code somewhere safe to back it up.</p>
+  <div class="row" style="padding:8px 0"><button class="btn" id="exportBtn">Copy backup</button><button class="btn" id="importBtn">Restore from code</button></div>
+  <textarea id="backup" placeholder="Backup code"></textarea>
+  <div class="row" style="padding:12px 0 0"><button class="btn" id="closeSheet">Done</button></div>
+</div></div>
+
+<div class="celebrate" id="celebrate">
+  <img src="charmander.gif" alt="">
+  <h1>SHINY!!</h1>
+  <div id="celeTxt" style="font-size:18px;line-height:1.5"></div>
+  <button class="btn" id="celeClose" style="flex:none;margin-top:24px;padding:14px 30px">Awesome</button>
+</div>
+
+<script>
+const KEY='charmander-shiny-v1';
+const D={count:0,odds:8192,custom:8192,timeMs:0,running:false,startedAt:0,phases:[],found:[],mode:'learned',sens:5,cool:8,vib:true,snd:false,wake:true,ovBg:'transparent',print:null,printLoud:0};
+let S=Object.assign({},D);
+try{const j=localStorage.getItem(KEY);if(j)S=Object.assign({},D,JSON.parse(j));}catch(e){}
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function odds(){return S.odds==='custom'?Math.max(1,+S.custom||8192):+S.odds}
+function elapsed(){return S.timeMs+(S.running?Date.now()-S.startedAt:0)}
+function phaseBase(){return S.phases.reduce((a,p)=>a+p.count,0)}
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function render(){
+  const o=odds(),c=S.count,tot=phaseBase()+c;
+  $('count').textContent=c.toLocaleString();
+  $('sub').textContent='FireRed / LeafGreen · Soft Resets · 1/'+o;
+  const ch=(1-Math.pow(1-1/o,c))*100;$('chance').textContent=(ch<10?ch.toFixed(2):ch.toFixed(1))+'%';
+  const pct=c/o*100;$('barFill').style.width=Math.min(100,pct)+'%';
+  $('barTxt').textContent=pct<=100?pct.toFixed(1)+'% of odds':'Past odds ×'+(c/o).toFixed(2);
+  $('phaseTxt').textContent='Phase '+(S.phases.length+1)+(S.phases.length?' · Total '+tot.toLocaleString():'');
+  const h=elapsed()/3600000;$('rate').textContent=h>0.01?Math.round(c/h):0;
+  $('timer').textContent=fmt(elapsed());$('timerBtn').textContent=S.running?'⏸ Timer':'▶ Timer';
+  $('odds').value=S.odds;$('customOdds').value=S.custom;$('mode').value=S.mode;$('sens').value=S.sens;$('cool').value=S.cool;$('coolTxt').textContent=S.cool;
+  $('vib').checked=S.vib;$('snd').checked=S.snd;$('wake').checked=S.wake;$('ovBg').value=S.ovBg;
+  $('teachBtn').textContent=S.print?'🎓 Re-teach':'🎓 Teach it';
+  $('phaseList').innerHTML=S.phases.length?S.phases.map((p,i)=>`<div>Phase ${i+1}: ${p.count.toLocaleString()} resets${p.note?' · '+p.note:''} · ${p.date}</div>`).join(''):'None yet';
+  $('foundList').innerHTML=S.found.length?S.found.map(f=>`<div>✨ Shiny Charmander · ${f.count.toLocaleString()} resets · ${f.time} · ${f.date}</div>`).join(''):'None yet. Soon!';
+}
+let actx;
+function click(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.06);}catch(e){}}
+function add(n,auto){
+  S.count=Math.max(0,S.count+n);
+  if(n>0&&!S.running){S.running=true;S.startedAt=Date.now();}
+  save();render();
+  if(n>0){const el=$('count');el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+    if(S.vib&&navigator.vibrate)navigator.vibrate(auto?[40,40,40]:30);if(S.snd)click();}
+  if(auto){$('autoflash').classList.add('on');setTimeout(()=>$('autoflash').classList.remove('on'),900);}
+}
+$('plusBtn').onclick=()=>add(1);
+$('minusBtn').onclick=()=>add(-1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if(e.code==='Space'||e.key==='='||e.key==='+'){e.preventDefault();add(1);}else if(e.key==='-'){add(-1);}});
+$('timerBtn').onclick=()=>{if(S.running){S.timeMs+=Date.now()-S.startedAt;S.running=false;}else{S.running=true;S.startedAt=Date.now();}save();render();};
+setInterval(()=>{if(S.running){$('timer').textContent=fmt(elapsed());const h=elapsed()/3600000;$('rate').textContent=h>0.01?Math.round(S.count/h):0;}},1000);
+
+// sheet
+function openSheet(){$('sheet').classList.add('open');history.pushState({m:1},'');}
+function closeSheet(){$('sheet').classList.remove('open');}
+$('menuBtn').onclick=openSheet;$('closeSheet').onclick=()=>{closeSheet();if(history.state&&history.state.m)history.back();};
+$('sheet').onclick=e=>{if(e.target.id==='sheet')$('closeSheet').onclick();};
+window.addEventListener('popstate',()=>{if($('celebrate').classList.contains('open')){$('celebrate').classList.remove('open');return;}if($('sheet').classList.contains('open'))closeSheet();else if(document.body.classList.contains('overlay'))exitOverlay();});
+$('odds').onchange=e=>{S.odds=e.target.value;save();render();};
+$('customOdds').onchange=e=>{S.custom=+e.target.value||8192;S.odds='custom';save();render();};
+$('setCount').onclick=()=>{const v=parseInt($('editCount').value);if(!isNaN(v)&&v>=0){S.count=v;save();render();$('editCount').value='';}};
+$('phaseBtn').onclick=()=>{if(!S.count)return;const note=prompt('Phase! What shiny showed up instead? (optional)')||'';S.phases.push({count:S.count,note,date:new Date().toLocaleDateString()});S.count=0;save();render();};
+$('resetBtn').onclick=()=>{if(confirm('Start the whole hunt over at 0? (Found shinies stay saved)')){S.count=0;S.phases=[];S.timeMs=0;S.running=false;save();render();}};
+$('mode').onchange=e=>{S.mode=e.target.value;save();};
+$('sens').oninput=e=>{S.sens=+e.target.value;save();};
+$('cool').oninput=e=>{S.cool=+e.target.value;$('coolTxt').textContent=S.cool;save();};
+$('vib').onchange=e=>{S.vib=e.target.checked;save();};
+$('snd').onchange=e=>{S.snd=e.target.checked;save();};
+$('wake').onchange=e=>{S.wake=e.target.checked;save();wakeLock();};
+$('ovBg').onchange=e=>{S.ovBg=e.target.value;save();};
+$('exportBtn').onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('backup').value=code;try{navigator.clipboard.writeText(code);status('Backup code copied ✔');}catch(e){status('Backup code is in the box, copy it');}};
+$('importBtn').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('backup').value.trim()))));if(typeof o.count!=='number')throw 0;S=Object.assign({},D,o);S.running=false;save();render();status('Hunt restored ✔');}catch(e){alert('That code did not work. Paste the whole backup code.');}};
+
+// overlay
+function enterOverlay(){closeSheet();document.body.classList.add('overlay');if(S.ovBg==='green')document.body.classList.add('green');history.pushState({o:1},'');}
+function exitOverlay(){document.body.classList.remove('overlay','green');}
+$('ovBtn').onclick=enterOverlay;$('ovExit').onclick=()=>{exitOverlay();if(history.state&&history.state.o)history.back();};
+
+// found
+$('foundBtn').onclick=()=>{
+  if(!confirm('Did you really get the shiny Charmander? 🔥'))return;
+  if(S.running){S.timeMs+=Date.now()-S.startedAt;S.running=false;}
+  const tot=phaseBase()+S.count;
+  S.found.push({count:tot,time:fmt(S.timeMs),date:new Date().toLocaleDateString()});save();render();
+  $('celeTxt').innerHTML=`Shiny Charmander after <b>${tot.toLocaleString()}</b> resets<br>${fmt(S.timeMs)} of hunting · ${new Date().toLocaleDateString()}`;
+  $('celebrate').classList.add('open');history.pushState({c:1},'');
+  for(let i=0;i<70;i++)setTimeout(()=>{const s=document.createElement('div');s.className='conf';s.textContent=['✨','🔥','⭐','✦'][i%4];s.style.left=Math.random()*100+'vw';s.style.animationDuration=(2+Math.random()*2)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),4500);},i*40);
+  if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);
+};
+$('celeClose').onclick=()=>{$('celebrate').classList.remove('open');if(history.state&&history.state.c)history.back();if(confirm('Start a new hunt at 0?')){S.count=0;S.phases=[];S.timeMs=0;save();render();}};
+
+// status
+let stT;function status(t){$('status').textContent=t;clearTimeout(stT);if(t)stT=setTimeout(()=>{$('status').textContent=listening?'Listening for your soft reset…':''},3500);}
+
+// wake lock
+let wl=null;async function wakeLock(){try{if(S.wake&&'wakeLock' in navigator&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');}else if(!S.wake&&wl){wl.release();wl=null;}}catch(e){}}
+document.addEventListener('visibilitychange',wakeLock);wakeLock();
+
+// ===== AUTO +1 =====
+let stream=null,an=null,buf=null,listening=false,raf=0,lastHit=0,streak=0,teaching=false,teachFrames=[];
+const NB=24;
+async function startMic(){
+  if(an)return true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
+    const src=actx.createMediaStreamSource(stream);an=actx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.3;src.connect(an);
+    buf=new Float32Array(an.frequencyBinCount);loop();return true;
+  }catch(e){status('Mic blocked. Allow the microphone for this app in Chrome settings.');return false;}
+}
+function stopMic(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;an=null;$('meter').style.display='none';}
+function frame(){
+  an.getFloatFrequencyData(buf);
+  const bands=new Array(NB).fill(0),n=buf.length,sr=actx.sampleRate;let loud=0;
+  // log bands 150Hz..8kHz
+  for(let b=0;b<NB;b++){const f0=150*Math.pow(8000/150,b/NB),f1=150*Math.pow(8000/150,(b+1)/NB);
+    const i0=Math.max(1,Math.floor(f0/(sr/2)*n)),i1=Math.max(i0+1,Math.floor(f1/(sr/2)*n));let s=0;
+    for(let i=i0;i<i1;i++)s+=Math.pow(10,buf[i]/20);bands[b]=s/(i1-i0);loud+=bands[b];}
+  return{bands,loud};
+}
+function norm(v){const m=Math.sqrt(v.reduce((a,x)=>a+x*x,0))||1;return v.map(x=>x/m);}
+function cos(a,b){let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s;}
+let noise=0;
+function loop(){
+  raf=requestAnimationFrame(loop);if(!an)return;
+  const {bands,loud}=frame();
+  noise=noise?noise*.995+Math.min(loud,noise*3||loud)*.005:loud;
+  $('meterFill').style.width=Math.min(100,loud/(noise*8||1)*100)+'%';
+  if(teaching){teachFrames.push({bands,loud});return;}
+  if(!listening)return;
+  const now=Date.now();if(now-lastHit<S.cool*1000){streak=0;return;}
+  const sens=S.sens; let hit=false;
+  if(S.mode==='learned'&&S.print){
+    const sim=cos(norm(bands),S.print);
+    const need=0.93-sens*0.015;           // sens 5 -> 0.855
+    const loudOK=loud>Math.max(noise*1.8,S.printLoud*(0.6-sens*0.04));
+    hit=sim>need&&loudOK;
+  }else{
+    hit=loud>noise*(9-sens*0.7);
+  }
+  streak=hit?streak+1:0;
+  if(streak>=(S.mode==='learned'?4:3)){streak=0;lastHit=now;add(1,true);}
+}
+$('autoBtn').onclick=async()=>{
+  if(listening){listening=false;stopMic();$('autoBtn').textContent='🎙️ Auto +1: OFF';$('autoBtn').classList.remove('on');status('Auto +1 off');return;}
+  if(S.mode==='learned'&&!S.print){status('Teach it the reset sound first (⚙️ → Teach it), or pick "Any loud sound".');openSheet();return;}
+  if(!await startMic())return;
+  listening=true;lastHit=Date.now()-S.cool*1000+1500;$('meter').style.display='block';
+  $('autoBtn').textContent='🎙️ Auto +1: ON';$('autoBtn').classList.add('on');status('Listening for your soft reset…');
+};
+$('teachBtn').onclick=async()=>{
+  if(!await startMic())return;$('meter').style.display='block';
+  closeSheet();if(history.state&&history.state.m)history.back();
+  status('Soft reset your game NOW… 🎧');teachFrames=[];teaching=true;
+  setTimeout(()=>{status('Listening… keep the phone still');},1500);
+  setTimeout(()=>{teaching=false;
+    if(teachFrames.length<20){status('Could not hear it. Try again closer to the speaker.');return;}
+    const sorted=teachFrames.slice().sort((a,b)=>b.loud-a.loud);const top=sorted.slice(0,Math.max(8,Math.floor(sorted.length*.15)));
+    if(top[0].loud<noise*3){status('Too quiet. Turn the game volume up and try again.');return;}
+    const avg=new Array(NB).fill(0);top.forEach(f=>{const v=norm(f.bands);v.forEach((x,i)=>avg[i]+=x);});
+    S.print=norm(avg);S.printLoud=top.reduce((a,f)=>a+f.loud,0)/top.length;S.mode='learned';save();render();
+    status('Learned it ✔ Now turn on Auto +1');if(!listening)stopMic();
+  },6000);
+};
+$('clearTeach').onclick=()=>{S.print=null;S.printLoud=0;save();render();status('Sound forgotten');};
+
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
